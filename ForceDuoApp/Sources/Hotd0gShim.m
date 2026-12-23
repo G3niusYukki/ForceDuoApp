@@ -342,28 +342,15 @@ NSDictionary *hd_connect(void) {
         L(@"proxy error: %@ %ld %@", e.domain, (long)e.code, e.localizedDescription);
     }];
 
-    // Harness control first. If this does not reply, nothing below it means anything.
-    __block NSNumber *count = nil;
-    __block NSString *cerr = nil;
-    dispatch_semaphore_t sem = dispatch_semaphore_create(0);
-    [gProxy getVoiceShortcutsWithCompletion:^(NSArray *shortcuts, NSError *error) {
-        if (shortcuts) count = @(shortcuts.count);
-        if (error) cerr = [NSString stringWithFormat:@"%@ %ld", error.domain, (long)error.code];
-        dispatch_semaphore_signal(sem);
-    }];
-    BOOL timedOut = dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC)) != 0;
-    if (timedOut) {
-        L(@"CONTROL getVoiceShortcuts -> NO REPLY within 8s");
-        [lock unlock];
-        return @{ @"ok": @NO, @"protocolReal": @(real != nil),
-                  @"control": @"no reply within 8s",
-                  @"error": @"harness control did not reply" };
-    }
-    L(@"CONTROL getVoiceShortcuts -> count=%@ error=%@", count ?: @"nil", cerr ?: @"none");
+    // Do not call getVoiceShortcutsWithCompletion: here. On newer iOS (27.3+,
+    // including 27.4 beta 1) VCAccessSpecifier gates that control call for
+    // ordinary sideloaded builds and kills the connection before
+    // resolveBookmarkData: can run. Skipping the probe lets the real grant
+    // decide. Same approach as Splork's Hotd0gShim.m (hotd0g fork by huami1314).
+    L(@"connect: ready (gated control call skipped)");
     [lock unlock];
     return @{ @"ok": @YES, @"protocolReal": @(real != nil),
-              @"control": count ? [NSString stringWithFormat:@"%@ shortcuts", count] : (cerr ?: @"replied"),
-              @"shortcutCount": count ?: @(-1) };
+              @"control": @"skipped", @"shortcutCount": @(-1) };
 }
 
 NSDictionary *hd_grant(NSString *path) {
@@ -1336,5 +1323,4 @@ NSDictionary *hd_photos_grant(NSString *path) {
                       [result[@"urlMatches"] boolValue] && [result[@"afterOpenError"] intValue] == 0);
     return result;
 }
-
 

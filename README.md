@@ -7,6 +7,19 @@ Force iPhone Duo's application use latest SDK to adaptive and supports iPhone Du
 > **Version 2.0** added [hotd0g](#credit) (sandbox escape for iOS 15.0 – 27.3), so Force Duo now works on **iOS 27.3 beta 2 and later, up to 27.3 RC and 27.3 final**.
 > worse_query (patched in 27.3 beta 2) is kept as a fallback for older builds.
 
+## Fork note: iOS 27.4 beta 1
+
+This fork skips hotd0g's `getVoiceShortcutsWithCompletion:` harness probe in
+`ForceDuoApp/Sources/Hotd0gShim.m`. On newer iOS the probe is gated for
+ordinary sideloaded builds and aborts the connection with `hx1`, even though
+the `resolveBookmarkData:` grant still works. This is the same workaround used
+by Splork's hotd0g fork.
+
+Tested on iPhone Duo (iPhone19,4), iOS 27.4 beta 1 v2 (24D5036l): hotd0g
+returned a read-write token for the LaunchServices cache; a dry run, an actual
+write and a verified restore of one app's SDK all succeeded. No other code
+from Splork (such as its MobileGestalt-specific path) is included.
+
 # Install
 Download `ForceDuo-2.1-unsigned.ipa` from Releases and sign it with Sideloadly, AltStore, SideStore or any other tool.
 - iCloud Drive is **not** required: hotd0g forges its request from an iCloud Drive item when there is one. If there is none, or siriactionsd refuses it, Force Duo switches to a hidden file in its own Documents folder automatically.
